@@ -1,0 +1,18 @@
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Local SQLite database (generated automatically from the CSV)
+*.db
+*.sqlite3
+
+# Streamlit secrets (protects database passwords and API keys)
+.streamlit/secrets.toml
+
+# OS and Editor files
+.DS_Store
+Thumbs.db
+.vscode/
