@@ -1,6 +1,8 @@
 import hashlib
+import importlib.util
 import os
 import sqlite3
+import sys
 import zipfile
 from pathlib import Path
 
@@ -10,12 +12,16 @@ import streamlit as st
 import streamlit.components.v1 as components
 from streamlit_folium import st_folium
 
+BASE_DIR = Path(__file__).resolve().parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
 try:
     from backend.db import CSV_PATH as SHARED_CSV_PATH
     from backend.db import DB_PATH as SHARED_DB_PATH
 except ImportError:
-    SHARED_DB_PATH = Path("monarch_data.db")
-    SHARED_CSV_PATH = Path("monarch_tables/Monarch_Watch_Domestic_Tag_Recoveries_Seasons_2017_2025.csv")
+    SHARED_DB_PATH = BASE_DIR / "monarch_data.db"
+    SHARED_CSV_PATH = BASE_DIR / "monarch_tables/Monarch_Watch_Domestic_Tag_Recoveries_Seasons_2017_2025.csv"
 
 try:
     from backend.weather import get_weather_for_travel, resolve_db_path
@@ -27,18 +33,44 @@ except ImportError:
     def resolve_db_path(db_path=None) -> Path:
         if db_path is not None:
             return Path(db_path)
-        for candidate in (Path(SHARED_DB_PATH), Path("monarch.db")):
+        for candidate in (Path(SHARED_DB_PATH), BASE_DIR / "monarch.db", Path("monarch.db")):
             if candidate.exists():
                 return candidate
         return Path(SHARED_DB_PATH)
 
 
+STATS_PAGE_PATH = BASE_DIR / "pages" / "Stats_and_Charts.py"
+render_stats_page = None
+stats_load_error = None
+
+if STATS_PAGE_PATH.exists():
+    try:
+        spec = importlib.util.spec_from_file_location("stats_and_charts_page", STATS_PAGE_PATH)
+        if spec and spec.loader:
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            render_stats_page = getattr(module, "render_stats_page", None)
+            if render_stats_page is None:
+                stats_load_error = "`render_stats_page` function was not found in `pages/Stats_and_Charts.py`."
+    except Exception as exc:
+        stats_load_error = f"Error loading `pages/Stats_and_Charts.py`: {exc}"
+else:
+    stats_load_error = f"File does not exist at: `{STATS_PAGE_PATH}`"
+
+
 DB_PATH = str(resolve_db_path())
 FILE_1 = str(SHARED_CSV_PATH)
-FILE_2 = str(Path("monarch_tables/Monarch_Watch_Central_Mexico_Tag_Recoveries.csv"))
-REF_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ref_data")
+FILE_2 = str(BASE_DIR / "monarch_tables/Monarch_Watch_Central_Mexico_Tag_Recoveries.csv")
+REF_DIR = str(BASE_DIR / "ref_data")
 
 st.set_page_config(page_title="Monarch Flyway & Ping Map", page_icon="🦋", layout="wide")
+
+if st.query_params.get("page") == "stats":
+    if callable(render_stats_page):
+        render_stats_page()
+    else:
+        st.warning(stats_load_error or "Stats page module (`pages/Stats_and_Charts.py`) not found.")
+    st.stop()
 
 
 def format_weather_summary(record: dict) -> str:
@@ -192,7 +224,7 @@ st.caption("Click any butterfly ping or flyway marker to inspect details, or ope
 
 st.markdown(
     """
-    <a href="/Stats_and_Charts" target="_blank" style="
+    <a href="?page=stats" target="_blank" style="
         display: inline-block;
         padding: 0.45rem 0.9rem;
         background-color: #1f6feb;
