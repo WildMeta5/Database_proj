@@ -1,0 +1,19 @@
+Location,Landscape type,Location source
+Angangueo,Mountain valleys and basins,INEGI 160050001
+Atlautla,Volcanic foothills,INEGI 150150001
+Canada Del Salto,Stream-fed hillsides and ravines,Tentative ravine interpretation; exact recovery site unresolved
+Cerro Altamirano,Rugged forested mountains and ridges,"Vidal & Rendon-Salinas (2014), Table 2"
+Cerro Pelon,Rugged forested mountains and ridges,"Vidal & Rendon-Salinas (2014), Table 2"
+Chivati-Huacal,Rugged forested mountains and ridges,"Vidal & Rendon-Salinas (2014), Table 2"
+El Rosario,High-elevation fir and pine forests,"Vidal & Rendon-Salinas (2014), Table 2"
+Ixtlahuaca,Highland plains and broad valleys,INEGI 150420001; tentative match to Ixtlahuaca de Rayon
+Las Palmas,High-elevation fir and pine forests,"USGS Open-File Report 2020-1150, Table 1; El Rosario aggregation"
+Las Palomas,Stream-fed hillsides and ravines,"Vidal & Rendon-Salinas (2014), Table 2"
+Mil Cumbres,Rugged forested mountains and ridges,"Vidal & Rendon-Salinas (2014), Table 2"
+Ocampo,Rugged forested mountains and ridges,INEGI 160610001; assumes the Ocampo in Michoacan
+Piedra Herrada,High-elevation fir and pine forests,"Vidal & Rendon-Salinas (2014), Table 2"
+San Andres,Geothermal volcanic highlands,"Vidal & Rendon-Salinas (2014), Table 2"
+San Francisco Oxtotilpan,Stream-fed hillsides and ravines,"Vidal & Rendon-Salinas (2014), Table 2"
+Sierra Chincua,High-elevation fir and pine forests,"Vidal & Rendon-Salinas (2014), Table 2"
+Toluca de Lerdo,Highland plains and broad valleys,INEGI 151060001
+Valle de Bravo,Mountain valleys and basins,INEGI 151100001

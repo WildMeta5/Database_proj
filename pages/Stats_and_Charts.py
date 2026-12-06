@@ -1,16 +1,18 @@
 import os
 import sqlite3
+import sys
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
-try:
-    from backend.db import CSV_PATH as SHARED_CSV_PATH
-    from backend.db import DB_PATH as SHARED_DB_PATH
-except ImportError:
-    SHARED_DB_PATH = Path("monarch_data.db")
-    SHARED_CSV_PATH = Path("monarch_tables/Monarch_Watch_Domestic_Tag_Recoveries_Seasons_2017_2025.csv")
+BASE_DIR = Path(__file__).resolve().parents[1]
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from backend.db import CSV_PATH as SHARED_CSV_PATH
+from backend.db import DB_PATH as SHARED_DB_PATH
+from backend.landscape import landscape_counts
 
 try:
     from backend.weather import resolve_db_path
@@ -24,17 +26,80 @@ except ImportError:
         return Path(SHARED_DB_PATH)
 
 
-FILE_1 = str(SHARED_CSV_PATH)
-FILE_2 = str(Path("monarch_tables/Monarch_Watch_Central_Mexico_Tag_Recoveries.csv"))
+DOMESTIC_CSV = BASE_DIR / SHARED_CSV_PATH
+MEXICO_CSV = BASE_DIR / "monarch_tables/Monarch_Watch_Tag_Recoveries_Central_Mexico.csv"
+
+MEXICO_LANDSCAPE_TYPES = (
+    "High-elevation fir and pine forests",
+    "Rugged forested mountains and ridges",
+    "Volcanic foothills",
+    "Stream-fed hillsides and ravines",
+    "Mountain valleys and basins",
+    "Geothermal volcanic highlands",
+    "Highland plains and broad valleys",
+)
+
+
+def render_landscape_chart() -> None:
+    st.markdown("### Landscape & Habitat")
+    source = st.selectbox("Recovery dataset", ["Domestic", "Central Mexico"], label_visibility="collapsed")
+    central_mexico = source == "Central Mexico"
+    try:
+        counts = landscape_counts(MEXICO_CSV if central_mexico else DOMESTIC_CSV, central_mexico=central_mexico)
+    except (OSError, ValueError) as exc:
+        st.warning(f"Could not load landscape recoveries. {exc}")
+        return
+
+    if not counts:
+        st.info("No recovery reports for the 2017–2025 seasons.")
+        return
+
+    chart_data = pd.DataFrame(counts)
+    if central_mexico:
+        seasons = chart_data["Season"].unique()
+        categories = list(dict.fromkeys([*MEXICO_LANDSCAPE_TYPES, *chart_data["Landscape context"]]))
+        index = pd.MultiIndex.from_product([seasons, categories], names=["Season", "Landscape context"])
+        chart_data = chart_data.set_index(index.names).reindex(index, fill_value=0).reset_index()
+
+    st.bar_chart(
+        chart_data,
+        x="Season",
+        y="Recovery reports",
+        color="Landscape context",
+        stack=True,
+        height=280,
+    )
+    if central_mexico:
+        st.image(
+            BASE_DIR / "assets/central_mexico_ecoregion_map.png",
+            caption="CEC Level I reference map for Mexico.",
+            width="stretch",
+        )
+        st.caption(
+            "Landscape references: [Monarch reserve management plan](https://sidof.segob.gob.mx/notas/docFuente/767809), "
+            "[CONABIO Valle de Bravo study](https://biodiversidad.gob.mx/monitoreo/m_ecosistemas/ValleBravo), "
+            "and [Toluca hazard atlas](https://www2.toluca.gob.mx/wp-content/uploads/2024/10/15106_Toluca_Atlas_Interactivo_2024_COMPRIMIDO.pdf#page=46)."
+        )
+    else:
+        st.caption(
+            "City, state or province, and country locate each domestic report in a broad ecoregion. "
+            "The region describes the landscape around the city. Uncertain matches are unclassified. "
+            "[GeoNames](https://www.geonames.org/)"
+        )
+    st.caption(
+        "Pasos, M. (2025, September 26). *Terrestrial ecoregions: Level I*. "
+        "Commission for Environmental Cooperation. "
+        "<https://www.cec.org/north-american-environmental-atlas/terrestrial-ecoregions-level-i/>"
+    )
 
 
 def render_stats_page() -> None:
-    st.title("📊 Advance Q1 Stats: Weather, Cities/Rural & Landscape")
+    st.title("Stats and Charts")
     st.caption("Team: Christina Rivera, Julian Gutierrez, Yahir Ortiz")
 
     db_path = str(resolve_db_path())
     if not os.path.exists(db_path):
-        st.warning(f"Database `{db_path}` not found. Build it from the main map page first.")
+        render_landscape_chart()
         return
 
     conn = sqlite3.connect(db_path)
@@ -61,10 +126,8 @@ def render_stats_page() -> None:
 
     if db_df.empty:
         st.warning("No `recoveries` records found in the database yet.")
+        render_landscape_chart()
         return
-
-    raw_dom = pd.read_csv(FILE_1, low_memory=False) if os.path.exists(FILE_1) else pd.DataFrame()
-    raw_mex = pd.read_csv(FILE_2, low_memory=False) if os.path.exists(FILE_2) else pd.DataFrame()
 
     m1, m2, m3 = st.columns(3)
     m1.metric("Total Recoveries in DB", len(db_df))
@@ -101,30 +164,7 @@ def render_stats_page() -> None:
         )
 
     with c3:
-        st.markdown("### 3. Landscape & Habitat")
-        patterns = {
-            "Forest / Oyamel": r"\b(forest|oyamel|pine|woods|canopy|trees?)\b",
-            "Meadow / Field": r"\b(field|meadow|prairie|grass|garden|yard)\b",
-            "Sanctuary / Park": r"\b(sanctuary|refuge|park|reserve|ejido|nwr)\b",
-            "Water / Coast": r"\b(coast|beach|river|creek|lake|marsh|wetland)\b",
-        }
-        pool = pd.Series(dtype=str)
-        for df_src, cols in [
-            (raw_dom, ["City/Location", "State/Prov", "Notes"]),
-            (raw_mex, ["Location", "State", "Notes"]),
-        ]:
-            present = [c for c in cols if c in df_src.columns]
-            if present:
-                pool = pd.concat([pool, df_src[present].fillna("").agg(" ".join, axis=1)], ignore_index=True)
-
-        if not pool.empty:
-            counts = pd.Series({
-                k: int(pool.str.contains(v, case=False, regex=True, na=False).sum())
-                for k, v in patterns.items()
-            })
-            st.bar_chart(counts, height=280)
-        else:
-            st.info("No source CSVs available for landscape matching.")
+        render_landscape_chart()
 
     if not weather_df.empty:
         st.divider()

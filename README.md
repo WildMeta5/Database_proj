@@ -36,3 +36,29 @@ Database_proj/
 ├── front.py               # Main Streamlit UI and interactive Folium map
 ├── requirements.txt       # Python package dependencies
 └── README.md
+
+## Landscape chart
+
+Domestic reports use the recovery city, state or province, and country. The
+app reads the precomputed `monarch_tables/domestic_city_ecoregions.csv` lookup
+locally. To build it, populated-place names and aliases from GeoNames were
+matched within the recorded administrative area, then their coordinates were
+overlaid on the CEC Level I ecoregion boundaries. A location is classified when
+the candidate locations agree on one ecoregion. Unresolved reports remain in
+the chart as **Ecoregion unclassified**. These are regional landscapes around
+cities. Central Mexico groups recovery locations into seven local landscape
+types based on their surrounding terrain and vegetation. The
+`monarch_tables/central_mexico_site_ecoregions.csv` lookup lists all 18 locations,
+their landscape type, and the basis for identifying the location. Assignments
+for Las Palmas, San Andrés, Ixtlahuaca, and Cañada del Salto are tentative.
+The CEC Level I map is displayed beneath the Central Mexico chart for regional
+context.
+
+- City data from [GeoNames](https://www.geonames.org/), CC BY 4.0.
+- Ecoregions from the Commission for Environmental Cooperation (2021),
+  [North American Environmental Atlas, Terrestrial Ecoregions Level I](https://www.cec.org/north-american-environmental-atlas/terrestrial-ecoregions-level-i/),
+  edition 2.0, with Agriculture and Agri-Food Canada, the US EPA, and Mexico's
+  Instituto Nacional de Estadistica y Geografia (INEGI). CC BY 4.0.
+- Colony coordinates from Vidal, O., & Rendón-Salinas, E. (2014). [Dynamics and trends of overwintering colonies of the monarch butterfly in Mexico](https://doi.org/10.1016/j.biocon.2014.09.041). Biological Conservation, 180, 165–175, Table 2.
+- Mexican town coordinates from the [INEGI locality catalog](https://www.inegi.org.mx/servicios/catalogounico.html).
+- Historical colony names from [USGS Open-File Report 2020-1150](https://pubs.usgs.gov/publication/ofr20201150), Table 1.
