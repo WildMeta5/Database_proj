@@ -42,7 +42,12 @@ MEXICO_LANDSCAPE_TYPES = (
 
 def render_landscape_chart() -> None:
     st.markdown("### Landscape & Habitat")
-    source = st.selectbox("Recovery dataset", ["Domestic", "Central Mexico"], label_visibility="collapsed")
+    source = st.selectbox(
+        "Recovery dataset",
+        ["Domestic", "Central Mexico"],
+        index=1,
+        label_visibility="collapsed",
+    )
     central_mexico = source == "Central Mexico"
     try:
         counts = landscape_counts(MEXICO_CSV if central_mexico else DOMESTIC_CSV, central_mexico=central_mexico)
@@ -97,9 +102,13 @@ def render_stats_page() -> None:
     st.title("Stats and Charts")
     st.caption("Team: Christina Rivera, Julian Gutierrez, Yahir Ortiz")
 
+    # 1. Landscape & Habitat (defaults to Central Mexico with chart + map)
+    render_landscape_chart()
+    st.divider()
+
+    # 2. The rest of the database metrics, charts, and tables below
     db_path = str(resolve_db_path())
     if not os.path.exists(db_path):
-        render_landscape_chart()
         return
 
     conn = sqlite3.connect(db_path)
@@ -126,7 +135,6 @@ def render_stats_page() -> None:
 
     if db_df.empty:
         st.warning("No `recoveries` records found in the database yet.")
-        render_landscape_chart()
         return
 
     m1, m2, m3 = st.columns(3)
@@ -134,7 +142,7 @@ def render_stats_page() -> None:
     m2.metric("Cached Weather Rows", len(weather_df))
     m3.metric("Unique Locations", db_df["location_name"].nunique())
 
-    c1, c2, c3 = st.columns(3)
+    c1, c2 = st.columns(2)
 
     with c1:
         st.markdown("### 1. Weather & Seasonal Pattern")
@@ -162,9 +170,6 @@ def render_stats_page() -> None:
             .reindex(["City", "Rural", "Unknown"], fill_value=0),
             height=280,
         )
-
-    with c3:
-        render_landscape_chart()
 
     if not weather_df.empty:
         st.divider()
