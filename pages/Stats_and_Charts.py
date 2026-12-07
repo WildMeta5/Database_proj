@@ -13,6 +13,8 @@ if str(BASE_DIR) not in sys.path:
 from backend.db import CSV_PATH as SHARED_CSV_PATH
 from backend.db import DB_PATH as SHARED_DB_PATH
 from backend.landscape import landscape_counts
+from components.flyway_map import render_flyway_map
+from components.monarch_banner import render_monarch_flight_banner
 
 try:
     from backend.weather import resolve_db_path
@@ -40,15 +42,8 @@ MEXICO_LANDSCAPE_TYPES = (
 )
 
 
-def render_landscape_chart() -> None:
-    st.markdown("### Landscape & Habitat")
-    source = st.selectbox(
-        "Recovery dataset",
-        ["Domestic", "Central Mexico"],
-        index=1,
-        label_visibility="collapsed",
-    )
-    central_mexico = source == "Central Mexico"
+def render_landscape_chart(*, central_mexico: bool) -> None:
+    st.subheader("Central Mexico Landscapes" if central_mexico else "Domestic Landscapes")
     try:
         counts = landscape_counts(MEXICO_CSV if central_mexico else DOMESTIC_CSV, central_mexico=central_mexico)
     except (OSError, ValueError) as exc:
@@ -99,11 +94,25 @@ def render_landscape_chart() -> None:
 
 
 def render_stats_page() -> None:
+    render_stats_content()
+    st.divider()
+    render_flyway_map()
+
+
+def render_stats_content() -> None:
+    render_monarch_flight_banner()
     st.title("Stats and Charts")
     st.caption("Team: Christina Rivera, Julian Gutierrez, Yahir Ortiz")
 
-    # 1. Landscape & Habitat (defaults to Central Mexico with chart + map)
-    render_landscape_chart()
+    st.markdown(
+        "**Purpose**  \n"
+        "Advanced Question Q1: Study the relationship between migration pattern "
+        "and geo-info, weather, and landscape data."
+    )
+
+    st.markdown("### Landscape & Habitat")
+    render_landscape_chart(central_mexico=False)
+    render_landscape_chart(central_mexico=True)
     st.divider()
 
     # 2. The rest of the database metrics, charts, and tables below
@@ -170,6 +179,24 @@ def render_stats_page() -> None:
             .reindex(["City", "Rural", "Unknown"], fill_value=0),
             height=280,
         )
+
+    st.divider()
+    st.subheader("Domestic Landscapes")
+    try:
+        domestic_landscapes = pd.read_csv(DOMESTIC_CSV.with_name("domestic_city_ecoregions.csv"))
+    except (OSError, ValueError) as exc:
+        st.warning(f"Could not load domestic landscapes. {exc}")
+    else:
+        st.dataframe(domestic_landscapes, width="stretch", hide_index=True)
+
+    st.divider()
+    st.subheader("Central Mexico Landscape Data")
+    try:
+        mexico_landscapes = pd.read_csv(MEXICO_CSV.with_name("central_mexico_site_ecoregions.csv"))
+    except (OSError, ValueError) as exc:
+        st.warning(f"Could not load Central Mexico landscapes. {exc}")
+    else:
+        st.dataframe(mexico_landscapes, width="stretch", hide_index=True)
 
     if not weather_df.empty:
         st.divider()

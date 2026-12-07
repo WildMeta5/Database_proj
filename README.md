@@ -6,7 +6,7 @@ An interactive geospatial and relational database application built for **CSCI-4
 
 ## Features
 
-- **Interactive Migration Flyway Map (`front.py`):**
+- **Interactive Migration Flyway Map (`components/flyway_map.py`):**
   - Renders North American Monarch migration corridors (Great Lakes to Central Texas and Northeast/Mid-Atlantic routes) and color-coded tag recovery pings (`City`, `Rural`, `Unknown`) using **Streamlit** and **Folium**.
   - Supports filtering by recovery location type, adjusting maximum displayed pings, and clicking individual markers or flyway routes to inspect matching SQLite records.
 - **SQLite-Backed Weather Caching (`backend/weather.py`):**
@@ -33,9 +33,17 @@ Database_proj/
 │   ├── db.py              # SQLite database and CSV dataset path configuration
 │   └── weather.py         # Open-Meteo client and SQLite weather_history cache
 ├── monarch_tables/        # Source Monarch Watch tag recovery CSV datasets
-├── front.py               # Main Streamlit UI and interactive Folium map
+├── components/            # Butterfly banner and interactive map
+├── pages/Stats_and_Charts.py # Streamlit entry point
 ├── requirements.txt       # Python package dependencies
 └── README.md
+```
+
+## Run locally
+
+```sh
+python -m streamlit run pages/Stats_and_Charts.py
+```
 
 ## Landscape chart
 
