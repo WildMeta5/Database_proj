@@ -19,6 +19,11 @@ except ImportError:
     SHARED_CSV_PATH = BASE_DIR / "monarch_tables/Monarch_Watch_Domestic_Tag_Recoveries_Seasons_2017_2025.csv"
 
 try:
+    from backend.rural_urban import read_recoveries_with_location_type
+except ImportError:
+    read_recoveries_with_location_type = None
+
+try:
     from backend.weather import get_weather_for_travel, resolve_db_path
 
     WEATHER_AVAILABLE = True
@@ -150,6 +155,8 @@ def resolve_coords_from_files(
 def get_recoveries_df(db_path: str, db_mtime: float) -> pd.DataFrame:
     if not os.path.exists(db_path):
         return pd.DataFrame()
+    if read_recoveries_with_location_type is not None:
+        return read_recoveries_with_location_type(db_path)
     conn = sqlite3.connect(db_path)
     try:
         tables = {
@@ -159,7 +166,7 @@ def get_recoveries_df(db_path: str, db_mtime: float) -> pd.DataFrame:
         if "recoveries" not in tables:
             return pd.DataFrame()
         return pd.read_sql_query(
-            "SELECT tag_code, recovery_date, location_name, source, location_type FROM recoveries",
+            "SELECT tag_code, recovery_date, location_name, source FROM recoveries",
             conn,
         )
     finally:
@@ -202,7 +209,7 @@ def build_pings_df(
                     db_pings.append({
                         "tag": str(r["tag_code"]),
                         "location": str(r["location_name"]),
-                        "type": str(r["location_type"] or "Unknown"),
+                        "type": str(r.get("location_type", "Unknown") or "Unknown"),
                         "date": str(r["recovery_date"]),
                         "lat": lat,
                         "lon": lon,

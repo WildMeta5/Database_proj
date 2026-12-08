@@ -13,6 +13,7 @@ if str(BASE_DIR) not in sys.path:
 from backend.db import CSV_PATH as SHARED_CSV_PATH
 from backend.db import DB_PATH as SHARED_DB_PATH
 from backend.landscape import landscape_counts
+from backend.rural_urban import read_recoveries_with_location_type
 from components.flyway_map import render_flyway_map
 from components.monarch_banner import render_monarch_flight_banner
 
@@ -120,20 +121,14 @@ def render_stats_content() -> None:
     if not os.path.exists(db_path):
         return
 
+    db_df = read_recoveries_with_location_type(db_path)
+
     conn = sqlite3.connect(db_path)
     try:
         tables = {
             r[0]
             for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
         }
-        db_df = (
-            pd.read_sql_query(
-                "SELECT tag_code, recovery_date, location_name, source, location_type FROM recoveries",
-                conn,
-            )
-            if "recoveries" in tables
-            else pd.DataFrame()
-        )
         weather_df = (
             pd.read_sql_query("SELECT * FROM weather_history", conn)
             if "weather_history" in tables
