@@ -3,6 +3,22 @@
 An interactive geospatial and relational database application built for **CSCI-4333 (Database Design & Implementation)** to track Monarch butterfly tag recoveries across North American migration flyways and enrich recovery events with historical and current weather conditions.
 
 ---
+## To Run locally..
+Make sure to that you install the required packages using:
+```sh
+pip install -r requirements.txt
+```
+or
+```sh
+python -m pip install -r requirements.txt
+```
+Depending on your set up.
+Then you can run:
+
+```sh
+python -m streamlit run pages/Stats_and_Charts.py
+```
+Once your done do CTRL + C on the terminal to stop.
 
 ## Features
 
@@ -37,12 +53,6 @@ Database_proj/
 ├── pages/Stats_and_Charts.py # Streamlit entry point
 ├── requirements.txt       # Python package dependencies
 └── README.md
-```
-
-## Run locally
-
-```sh
-python -m streamlit run pages/Stats_and_Charts.py
 ```
 
 ## Landscape chart
